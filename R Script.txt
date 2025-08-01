@@ -1,0 +1,81 @@
+# Create output directory if it doesn't exist
+dir.create("output", showWarnings = FALSE)
+
+# Load the dataset
+adult_data <- read.csv("adult.data", header = FALSE, stringsAsFactors = TRUE)
+
+# Assign column names
+colnames(adult_data) <- c("age", "workclass", "fnlwgt", "education", "education_num", "marital_status", 
+                          "occupation", "relationship", "race", "sex", "capital_gain", "capital_loss", 
+                          "hours_per_week", "native_country", "income")
+
+# Check data structure and summary
+sink("output/structure.txt")
+str(adult_data)
+sink()
+
+sink("output/summary.txt")
+summary(adult_data)
+sink()
+
+sink("output/head.txt")
+head(adult_data)
+sink()
+
+# Handle missing values
+adult_data[adult_data == "?"] <- NA
+adult_data <- na.omit(adult_data)
+
+# Convert categorical columns to factors
+adult_data$income <- as.factor(adult_data$income)
+adult_data$sex <- as.factor(adult_data$sex)
+
+# Basic Analysis
+sink("output/income_distribution.txt")
+table(adult_data$income)
+sink()
+
+sink("output/income_percentage.txt")
+prop.table(table(adult_data$income)) * 100  # Percentage breakdown
+sink()
+
+sink("output/sex_distribution.txt")
+table(adult_data$sex)
+sink()
+
+# Aggregate Analysis
+sink("output/hours_income.txt")
+aggregate(hours_per_week ~ income, data = adult_data, mean)
+sink()
+
+sink("output/capital_education.txt")
+aggregate(cbind(capital_gain, capital_loss) ~ education, data = adult_data, mean)
+sink()
+
+# Visualizations
+png("output/age_distribution.png")
+hist(adult_data$age, main="Age Distribution", col="blue", xlab="Age")
+dev.off()
+
+png("output/hours_income_boxplot.png")
+boxplot(hours_per_week ~ income, data=adult_data, col=c("red", "green"),
+        main="Hours Worked per Week by Income Category")
+dev.off()
+
+png("output/education_distribution.png")
+edu_counts <- table(adult_data$education)
+barplot(edu_counts, las=2, col="steelblue", main="Education Level Distribution")
+dev.off()
+
+# Data Subsetting
+high_income <- subset(adult_data, income == ">50K")
+long_hours <- subset(adult_data, hours_per_week > 50)
+
+# Save subsets
+write.csv(high_income, "output/high_income.csv", row.names = FALSE)
+write.csv(long_hours, "output/long_hours.csv", row.names = FALSE)
+
+# Find the top 5 most common occupations for high earners
+sink("output/top_occupations.txt")
+sort(table(high_income$occupation), decreasing = TRUE)[1:5]
+sink()
